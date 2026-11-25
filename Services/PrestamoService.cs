@@ -33,7 +33,7 @@ namespace BibliotecaConsola.Services
             EstadoPrestamo estado)
         {
             return prestamos.Where(prestamo =>
-                prestamo.Estado == estado).ToList();
+                prestamo.EstadoActual == estado).ToList();
         }
 
         // 5. Eliminar un préstamo
@@ -62,7 +62,7 @@ namespace BibliotecaConsola.Services
             Prestamo? prestamo = BuscarPorId(id);
 
             if (prestamo == null ||
-                prestamo.Estado == EstadoPrestamo.Devuelto)
+                prestamo.EstadoActual == EstadoPrestamo.Devuelto)
             {
                 return false;
             }
@@ -85,23 +85,21 @@ namespace BibliotecaConsola.Services
         public int PrestamosActivos()
         {
             return prestamos.Count(prestamo =>
-                prestamo.Estado == EstadoPrestamo.Activo &&
-                !prestamo.EstaVencido());
+                prestamo.EstadoActual == EstadoPrestamo.Activo);
         }
 
         // KPI 3: Préstamos vencidos
         public int PrestamosVencidos()
         {
             return prestamos.Count(prestamo =>
-                prestamo.Estado == EstadoPrestamo.Vencido ||
-                prestamo.EstaVencido());
+                prestamo.EstadoActual == EstadoPrestamo.Vencido);
         }
 
         // KPI 4: Préstamos devueltos
         public int PrestamosDevueltos()
         {
             return prestamos.Count(prestamo =>
-                prestamo.Estado == EstadoPrestamo.Devuelto);
+                prestamo.EstadoActual == EstadoPrestamo.Devuelto);
         }
 
         // KPI 5: Promedio de días de préstamo

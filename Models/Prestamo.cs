@@ -1,4 +1,3 @@
-
 using System;
 
 namespace BibliotecaConsola.Models
@@ -42,12 +41,15 @@ namespace BibliotecaConsola.Models
             Estado = estado;
         }
 
-        // Verificar si el préstamo está vencido
+        // Estado calculado: los préstamos pasan a vencidos al superar su fecha límite.
+        public EstadoPrestamo EstadoActual =>
+            Estado == EstadoPrestamo.Devuelto || FechaDevolucion != null
+                ? EstadoPrestamo.Devuelto
+                : (DateTime.Today > FechaVencimiento.Date ? EstadoPrestamo.Vencido : EstadoPrestamo.Activo);
+
         public bool EstaVencido()
         {
-            return Estado == EstadoPrestamo.Activo &&
-                    FechaDevolucion == null &&
-                    DateTime.Now.Date > FechaVencimiento.Date;
+            return EstadoActual == EstadoPrestamo.Vencido;
         }
 
         // Calcular días transcurridos
@@ -61,7 +63,7 @@ namespace BibliotecaConsola.Models
         // Resumen corto
         public string ResumenCorto()
         {
-            return $"Préstamo ID: {Id} | Libro: {Libro.Titulo} | Usuario: {Usuario.Nombre} | Estado: {Estado}";
+            return $"Préstamo ID: {Id} | Libro: {Libro.Titulo} | Usuario: {Usuario.Nombre} | Estado: {EstadoActual}";
         }
 
         // Detalle completo
@@ -73,7 +75,7 @@ namespace BibliotecaConsola.Models
                     $"Fecha de préstamo: {FechaPrestamo:dd/MM/yyyy}\n" +
                     $"Fecha de vencimiento: {FechaVencimiento:dd/MM/yyyy}\n" +
                     $"Fecha de devolución: {(FechaDevolucion.HasValue ? FechaDevolucion.Value.ToString("dd/MM/yyyy") : "Pendiente")}\n" +
-                    $"Estado: {Estado}\n" +
+                    $"Estado: {EstadoActual}\n" +
                     $"¿Está vencido?: {(EstaVencido() ? "Sí" : "No")}\n" +
                     $"Días transcurridos: {DiasTranscurridos()}";
         }
