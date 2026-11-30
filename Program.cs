@@ -7,6 +7,7 @@ using BibliotecaConsola.Services;
 using BibliotecaConsola.Repositories;
 using Bibliotech.Data;
 using Microsoft.Data.Sqlite;
+using BibliotecaConsola.Exceptions;
 
 class Program
 {
@@ -99,6 +100,11 @@ class Program
                     running = false;
                     break;
             }
+        }
+        catch (LibroNoDisponibleException ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+            Pause();
         }
         catch (SqliteException ex)
         {
