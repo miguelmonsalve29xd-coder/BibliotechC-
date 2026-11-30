@@ -5,22 +5,30 @@ using System.Linq;
 using System.Text.Json;
 using BibliotecaConsola.Models;
 using BibliotecaConsola.Services;
+using Bibliotech.Data;
 
 class Program
 {
-    // Una única instancia de cada servicio: todos los menús comparten los mismos datos.
     static LibroService libroService = new LibroService();
     static UsuarioService usuarioService = new UsuarioService();
     static PrestamoService prestamoService = new PrestamoService();
-    static readonly string rutaDatos = Path.Combine(AppContext.BaseDirectory, "biblioteca-datos.json");
+
+    static readonly string rutaDatos = Path.Combine(
+        AppContext.BaseDirectory, "biblioteca-datos.json");
 
     static void Main()
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        CargarDatosIniciales(); // Solo añade ejemplos; no imprime ni ejecuta pruebas.
-        ShowMainMenu();        // Es lo primero que ve el usuario.
-    }
 
+        Database database = new Database();
+        database.Initialize();
+
+        Console.WriteLine("Base de datos inicializada correctamente.");
+        Pause();
+
+        CargarDatosIniciales();
+        ShowMainMenu();
+    }
     static void CargarDatosIniciales()
     {
         libroService = new LibroService();
