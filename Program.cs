@@ -102,20 +102,48 @@ class Program
             }
         }
         catch (LibroNoDisponibleException ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-            Pause();
-        }
-        catch (SqliteException ex)
-        {
-            Console.WriteLine($"Error de base de datos: {ex.Message}");
-            Pause();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-            Pause();
-        }
+{
+    Console.WriteLine($"Error: {ex.Message}");
+    Pause();
+}
+catch (SqliteException ex)
+    when (ex.SqliteErrorCode == 19)
+{
+    Console.WriteLine(
+        "La operación no se pudo realizar porque " +
+        "incumple una restricción de la base de datos.");
+
+    Pause();
+}
+catch (SqliteException ex)
+    when (ex.SqliteErrorCode == 5 ||
+          ex.SqliteErrorCode == 6)
+{
+    Console.WriteLine(
+        "La base de datos está ocupada. Intenta nuevamente.");
+
+    Pause();
+}
+catch (SqliteException ex)
+{
+    Console.WriteLine($"Error de base de datos: {ex.Message}");
+    Pause();
+}
+catch (ArgumentException ex)
+{
+    Console.WriteLine($"Datos inválidos: {ex.Message}");
+    Pause();
+}
+catch (InvalidOperationException ex)
+{
+    Console.WriteLine($"Operación no permitida: {ex.Message}");
+    Pause();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Error inesperado: {ex.Message}");
+    Pause();
+}
     }
 
     Console.WriteLine("Programa finalizado.");

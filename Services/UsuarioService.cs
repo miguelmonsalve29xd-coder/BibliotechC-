@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BibliotecaConsola.Models;
 using BibliotecaConsola.Repositories;
+using Microsoft.Data.Sqlite;
 
 namespace BibliotecaConsola.Services
 {
@@ -16,14 +17,24 @@ namespace BibliotecaConsola.Services
         }
 
         // Agregar usuario
-        public void AgregarUsuario(Usuario usuario)
-        {
-            ValidarUsuario(usuario);
+       public void AgregarUsuario(Usuario usuario)
+{
+    ValidarUsuario(usuario);
 
-            long id = _repositorio.Crear(usuario);
+    try
+    {
+        long id = _repositorio.Crear(usuario);
 
-            usuario.Id = checked((int)id);
-        }
+        usuario.Id = checked((int)id);
+    }
+    catch (SqliteException ex)
+        when (ex.SqliteErrorCode == 19 &&
+            ex.SqliteExtendedErrorCode == 2067)
+    {
+        throw new InvalidOperationException(
+            "Ya existe un usuario registrado con ese documento.", ex);
+    }
+}
 
         // Obtener todos los usuarios
         public List<Usuario> ObtenerUsuarios()
