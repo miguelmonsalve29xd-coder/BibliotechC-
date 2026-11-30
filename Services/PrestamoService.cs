@@ -2,61 +2,76 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BibliotecaConsola.Models;
+using BibliotecaConsola.Repositories;
 
 namespace BibliotecaConsola.Services
 {
     public class PrestamoService
     {
-        private List<Prestamo> prestamos = new List<Prestamo>();
+        private readonly IPrestamoRepository _repositorio;
 
-        // 1. Agregar un préstamo
+        public PrestamoService(IPrestamoRepository repositorio)
+        {
+            _repositorio = repositorio;
+        }
+
+        // Agregar préstamo
         public void AgregarPrestamo(Prestamo prestamo)
         {
-            prestamos.Add(prestamo);
+            ValidarPrestamo(prestamo);
+
+            // Pendiente: implementar transacción en la fase 7.
+            throw new InvalidOperationException(
+                "El registro de préstamos se habilitará " +
+                "al implementar las transacciones.");
         }
 
-        // 2. Obtener todos los préstamos
+        // Obtener todos los préstamos
         public List<Prestamo> ObtenerPrestamos()
         {
-            return new List<Prestamo>(prestamos);
+            return _repositorio.ObtenerTodos().ToList();
         }
 
-        // 3. Buscar por ID
+        // Buscar por ID
         public Prestamo? BuscarPorId(int id)
         {
-            return prestamos.Find(prestamo =>
-                prestamo.Id == id);
+            return _repositorio.ObtenerPorId(id);
         }
 
-        // 4. Buscar por estado
+        // Buscar por estado
         public List<Prestamo> BuscarPorEstado(
             EstadoPrestamo estado)
         {
-            return prestamos.Where(prestamo =>
-                prestamo.EstadoActual == estado).ToList();
+            return _repositorio.ObtenerTodos()
+                .Where(prestamo =>
+                    prestamo.EstadoActual == estado)
+                .ToList();
         }
 
-        // 5. Eliminar un préstamo
+        // Eliminar préstamo
         public bool EliminarPrestamo(int id)
         {
             Prestamo? prestamo = BuscarPorId(id);
 
-            if (prestamo != null)
+            if (prestamo == null ||
+                prestamo.EstadoActual != EstadoPrestamo.Devuelto)
             {
-                return prestamos.Remove(prestamo);
+                return false;
             }
 
-            return false;
+            return _repositorio.Eliminar(id);
         }
 
-        // 6. Ordenar por fecha límite
+        // Ordenar por fecha de vencimiento
         public List<Prestamo> OrdenarPorFechaVencimiento()
         {
-            return prestamos.OrderBy(prestamo =>
-                prestamo.FechaVencimiento).ToList();
+            return _repositorio.ObtenerTodos()
+                .OrderBy(prestamo =>
+                    prestamo.FechaVencimiento)
+                .ToList();
         }
 
-        // 7. Registrar devolución
+        // Registrar devolución
         public bool RegistrarDevolucion(int id)
         {
             Prestamo? prestamo = BuscarPorId(id);
@@ -67,44 +82,47 @@ namespace BibliotecaConsola.Services
                 return false;
             }
 
-            prestamo.FechaDevolucion = DateTime.Now;
-            prestamo.Estado = EstadoPrestamo.Devuelto;
-            prestamo.Libro.Disponible = true;
-
-            return true;
+            // Pendiente: implementar transacción en la fase 7.
+            throw new InvalidOperationException(
+                "Las devoluciones se habilitarán " +
+                "al implementar las transacciones.");
         }
-
 
         // KPI 1: Total de préstamos
         public int TotalPrestamos()
         {
-            return prestamos.Count;
+            return _repositorio.TotalPrestamos();
         }
 
         // KPI 2: Préstamos activos
         public int PrestamosActivos()
         {
-            return prestamos.Count(prestamo =>
-                prestamo.EstadoActual == EstadoPrestamo.Activo);
+            return _repositorio.PrestamosActivos();
         }
 
         // KPI 3: Préstamos vencidos
         public int PrestamosVencidos()
         {
-            return prestamos.Count(prestamo =>
-                prestamo.EstadoActual == EstadoPrestamo.Vencido);
+            return _repositorio.ObtenerTodos()
+                .Count(prestamo =>
+                    prestamo.EstadoActual ==
+                    EstadoPrestamo.Vencido);
         }
 
         // KPI 4: Préstamos devueltos
         public int PrestamosDevueltos()
         {
-            return prestamos.Count(prestamo =>
-                prestamo.EstadoActual == EstadoPrestamo.Devuelto);
+            return _repositorio.ObtenerTodos()
+                .Count(prestamo =>
+                    prestamo.EstadoActual ==
+                    EstadoPrestamo.Devuelto);
         }
 
         // KPI 5: Promedio de días de préstamo
         public double PromedioDiasPrestamo()
         {
+            var prestamos = _repositorio.ObtenerTodos();
+
             if (prestamos.Count == 0)
             {
                 return 0;
@@ -114,5 +132,27 @@ namespace BibliotecaConsola.Services
                 prestamo.DiasTranscurridos());
         }
 
+        // Validaciones de negocio
+        private void ValidarPrestamo(Prestamo prestamo)
+        {
+            if (!prestamo.Libro.Disponible)
+            {
+                throw new InvalidOperationException(
+                    "El libro no está disponible.");
+            }
+
+            if (!prestamo.Usuario.Activo)
+            {
+                throw new InvalidOperationException(
+                    "El usuario está inactivo.");
+            }
+
+            if (prestamo.FechaVencimiento <=
+                prestamo.FechaPrestamo)
+            {
+                throw new ArgumentException(
+                    "La fecha de vencimiento no es válida.");
+            }
+        }
     }
 }

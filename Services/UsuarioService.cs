@@ -2,81 +2,130 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BibliotecaConsola.Models;
+using BibliotecaConsola.Repositories;
 
 namespace BibliotecaConsola.Services
 {
     public class UsuarioService
     {
-        private List<Usuario> usuarios = new List<Usuario>();
+        private readonly IUsuarioRepository _repositorio;
 
-        // 1. Agregar usuario
+        public UsuarioService(IUsuarioRepository repositorio)
+        {
+            _repositorio = repositorio;
+        }
+
+        // Agregar usuario
         public void AgregarUsuario(Usuario usuario)
         {
-            usuarios.Add(usuario);
+            ValidarUsuario(usuario);
+
+            long id = _repositorio.Crear(usuario);
+
+            usuario.Id = checked((int)id);
         }
 
-        // 2. Obtener todos los usuarios
+        // Obtener todos los usuarios
         public List<Usuario> ObtenerUsuarios()
         {
-            return new List<Usuario>(usuarios);
+            return _repositorio.ObtenerTodos().ToList();
         }
 
-        // 3. Buscar por documento
+        // Buscar por documento
         public Usuario? BuscarPorDocumento(string documento)
         {
-            return usuarios.Find(usuario =>
-                usuario.Documento == documento);
+            return _repositorio.ObtenerTodos()
+                .FirstOrDefault(usuario =>
+                    usuario.Documento == documento);
         }
 
-        // 4. Buscar por nombre
+        // Buscar por nombre
         public List<Usuario> BuscarPorNombre(string nombre)
         {
-            return usuarios.Where(usuario =>
-                usuario.Nombre.Contains(
-                    nombre,
-                    StringComparison.OrdinalIgnoreCase
-                )
-            ).ToList();
+            return _repositorio.ObtenerTodos()
+                .Where(usuario =>
+                    usuario.Nombre.Contains(
+                        nombre,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ).ToList();
         }
 
-        // 5. Eliminar usuario
+        // Actualizar usuario
+        public bool ActualizarUsuario(Usuario usuario)
+        {
+            ValidarUsuario(usuario);
+
+            return _repositorio.Actualizar(usuario);
+        }
+
+        // Eliminar usuario
         public bool EliminarUsuario(string documento)
         {
             Usuario? usuario = BuscarPorDocumento(documento);
 
             if (usuario != null)
             {
-                return usuarios.Remove(usuario);
+                return _repositorio.Eliminar(usuario.Id);
             }
 
             return false;
         }
 
-        // 6. Ordenar por nombre
+        // Ordenar por nombre
         public List<Usuario> OrdenarPorNombre()
         {
-            return usuarios.OrderBy(usuario =>
-                usuario.Nombre).ToList();
+            return _repositorio.ObtenerTodos()
+                .OrderBy(usuario => usuario.Nombre)
+                .ToList();
         }
-
 
         // KPI 1: Total de usuarios
         public int TotalUsuarios()
         {
-            return usuarios.Count;
+            return _repositorio.TotalUsuarios();
         }
 
         // KPI 2: Usuarios activos
         public int UsuariosActivos()
         {
-            return usuarios.Count(usuario => usuario.Activo);
+            return _repositorio.ObtenerTodos()
+                .Count(usuario => usuario.Activo);
         }
 
         // KPI 3: Usuarios inactivos
         public int UsuariosInactivos()
         {
-            return usuarios.Count(usuario => !usuario.Activo);
+            return _repositorio.ObtenerTodos()
+                .Count(usuario => !usuario.Activo);
         }
 
+        // Validaciones de negocio
+        private void ValidarUsuario(Usuario usuario)
+        {
+            if (string.IsNullOrWhiteSpace(usuario.Documento))
+            {
+                throw new ArgumentException(
+                    "El documento no puede estar vacío.");
+            }
+
+            if (string.IsNullOrWhiteSpace(usuario.Nombre))
+            {
+                throw new ArgumentException(
+                    "El nombre no puede estar vacío.");
+            }
+
+            if (string.IsNullOrWhiteSpace(usuario.Correo))
+            {
+                throw new ArgumentException(
+                    "El correo no puede estar vacío.");
+            }
+
+            if (string.IsNullOrWhiteSpace(usuario.Telefono))
+            {
+                throw new ArgumentException(
+                    "El teléfono no puede estar vacío.");
+            }
+        }
     }
 }

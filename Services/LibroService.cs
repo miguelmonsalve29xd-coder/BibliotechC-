@@ -2,51 +2,72 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BibliotecaConsola.Models;
+using BibliotecaConsola.Repositories;
 
 namespace BibliotecaConsola.Services
 {
     public class LibroService
     {
-        private List<Libro> libros = new List<Libro>();
+        private readonly ILibroRepository _repositorio;
+
+        public LibroService(ILibroRepository repositorio)
+        {
+            _repositorio = repositorio;
+        }
 
         // Agregar libro
         public void AgregarLibro(Libro libro)
         {
-            libros.Add(libro);
+            ValidarLibro(libro);
+
+            long id = _repositorio.Crear(libro);
+
+            libro.Id = checked((int)id);
         }
 
         // Obtener todos los libros
         public List<Libro> ObtenerLibros()
         {
-            return new List<Libro>(libros);
+            return _repositorio.ObtenerTodos().ToList();
         }
 
         // Buscar por ISBN
         public Libro? BuscarPorISBN(string isbn)
         {
-            return libros.Find(libro => libro.ISBN == isbn);
+            return _repositorio.ObtenerTodos()
+                .FirstOrDefault(libro => libro.ISBN == isbn);
         }
 
         // Buscar por título
         public List<Libro> BuscarPorTitulo(string titulo)
         {
-            return libros.Where(libro =>
-                libro.Titulo.Contains(
-                    titulo,
-                    StringComparison.OrdinalIgnoreCase
-                )
-            ).ToList();
+            return _repositorio.ObtenerTodos()
+                .Where(libro =>
+                    libro.Titulo.Contains(
+                        titulo,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ).ToList();
         }
 
         // Buscar por autor
         public List<Libro> BuscarPorAutor(string autor)
         {
-            return libros.Where(libro =>
-                libro.Autor.Contains(
-                    autor,
-                    StringComparison.OrdinalIgnoreCase
-                )
-            ).ToList();
+            return _repositorio.ObtenerTodos()
+                .Where(libro =>
+                    libro.Autor.Contains(
+                        autor,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ).ToList();
+        }
+
+        // Actualizar libro
+        public bool ActualizarLibro(Libro libro)
+        {
+            ValidarLibro(libro);
+
+            return _repositorio.Actualizar(libro);
         }
 
         // Eliminar por ISBN
@@ -56,7 +77,7 @@ namespace BibliotecaConsola.Services
 
             if (libro != null)
             {
-                return libros.Remove(libro);
+                return _repositorio.Eliminar(libro.Id);
             }
 
             return false;
@@ -65,33 +86,72 @@ namespace BibliotecaConsola.Services
         // Ordenar por título
         public List<Libro> OrdenarPorTitulo()
         {
-            return libros.OrderBy(libro => libro.Titulo).ToList();
+            return _repositorio.ObtenerTodos()
+                .OrderBy(libro => libro.Titulo)
+                .ToList();
         }
 
         // Ordenar por año
         public List<Libro> OrdenarPorAnio()
         {
-            return libros.OrderBy(libro => libro.Anio).ToList();
+            return _repositorio.ObtenerTodos()
+                .OrderBy(libro => libro.Anio)
+                .ToList();
         }
-
 
         // KPI 1: Total de libros
         public int TotalLibros()
         {
-            return libros.Count;
+            return _repositorio.TotalLibros();
         }
 
         // KPI 2: Libros disponibles
         public int LibrosDisponibles()
         {
-            return libros.Count(libro => libro.Disponible);
+            return _repositorio.ObtenerTodos()
+                .Count(libro => libro.Disponible);
         }
 
         // KPI 3: Libros prestados
         public int LibrosPrestados()
         {
-            return libros.Count(libro => !libro.Disponible);
+            return _repositorio.ObtenerTodos()
+                .Count(libro => !libro.Disponible);
         }
 
+        // Validaciones de negocio
+        private void ValidarLibro(Libro libro)
+        {
+            if (string.IsNullOrWhiteSpace(libro.ISBN))
+            {
+                throw new ArgumentException(
+                    "El ISBN no puede estar vacío.");
+            }
+
+            if (string.IsNullOrWhiteSpace(libro.Titulo))
+            {
+                throw new ArgumentException(
+                    "El título no puede estar vacío.");
+            }
+
+            if (string.IsNullOrWhiteSpace(libro.Autor))
+            {
+                throw new ArgumentException(
+                    "El autor no puede estar vacío.");
+            }
+
+            if (string.IsNullOrWhiteSpace(libro.Categoria))
+            {
+                throw new ArgumentException(
+                    "La categoría no puede estar vacía.");
+            }
+
+            if (libro.Anio <= 0 ||
+                libro.Anio > DateTime.Today.Year)
+            {
+                throw new ArgumentException(
+                    "El año del libro no es válido.");
+            }
+        }
     }
 }
