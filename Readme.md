@@ -200,3 +200,45 @@ Proyecto desarrollado como parte de la actividad de formación:
 
 Proyecto académico desarrollado con fines de aprendizaje y práctica de programación en C#.
 
+
+## Versión 1.1.0 — Persistencia SQLite
+
+### Nuevas funcionalidades
+
+- Persistencia automática de libros, usuarios y préstamos.
+- Base de datos SQLite mediante Microsoft.Data.Sqlite.
+- Implementación del patrón repositorio mediante interfaces.
+- Operaciones CRUD con consultas parametrizadas.
+- Transacciones en préstamos y devoluciones.
+- Manejo de excepciones personalizadas y de acceso a datos.
+- Búsquedas, ordenaciones e indicadores KPIs.
+- Validación de restricciones y claves foráneas.
+- Arquitectura por capas e inyección de dependencias.
+
+### Requisitos
+
+- SDK de .NET 10.
+- Visual Studio Code o Visual Studio.
+- Git.
+- DB Browser for SQLite (opcional).
+
+### Ejecución
+
+```bash
+dotnet restore
+dotnet build
+dotnet run
+```
+
+### Base de datos
+
+El archivo biblioteca.db se genera automáticamente en el directorio LocalApplicationData del usuario, dentro de la carpeta Bibliotech.
+
+### Control de versiones
+
+El desarrollo se realizó mediante Git Flow, utilizando ramas feature, develop, release y main.
+
+**Versión:** 1.1.0
+
+**Actividad:** 220501097-04-AA1 – EV10.
+
