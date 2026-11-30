@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BibliotecaConsola.Models;
 using BibliotecaConsola.Repositories;
+using BibliotecaConsola.Exceptions;
 
 namespace BibliotecaConsola.Services
 {
@@ -15,30 +16,31 @@ namespace BibliotecaConsola.Services
             _repositorio = repositorio;
         }
 
-        // Agregar préstamo
+        // 1. Agregar préstamo
         public void AgregarPrestamo(Prestamo prestamo)
         {
             ValidarPrestamo(prestamo);
 
-            // Pendiente: implementar transacción en la fase 7.
-            throw new InvalidOperationException(
-                "El registro de préstamos se habilitará " +
-                "al implementar las transacciones.");
+            long id = _repositorio.Crear(prestamo);
+
+            prestamo.Id = checked((int)id);
+
+            prestamo.Libro.Disponible = false;
         }
 
-        // Obtener todos los préstamos
+        // 2. Obtener todos los préstamos
         public List<Prestamo> ObtenerPrestamos()
         {
             return _repositorio.ObtenerTodos().ToList();
         }
 
-        // Buscar por ID
+        // 3. Buscar por ID
         public Prestamo? BuscarPorId(int id)
         {
             return _repositorio.ObtenerPorId(id);
         }
 
-        // Buscar por estado
+        // 4. Buscar por estado
         public List<Prestamo> BuscarPorEstado(
             EstadoPrestamo estado)
         {
@@ -48,13 +50,13 @@ namespace BibliotecaConsola.Services
                 .ToList();
         }
 
-        // Eliminar préstamo
+        // 5. Eliminar préstamo
         public bool EliminarPrestamo(int id)
         {
             Prestamo? prestamo = BuscarPorId(id);
 
             if (prestamo == null ||
-                prestamo.EstadoActual != EstadoPrestamo.Devuelto)
+                prestamo.EstadoActual == EstadoPrestamo.Devuelto)
             {
                 return false;
             }
@@ -62,7 +64,7 @@ namespace BibliotecaConsola.Services
             return _repositorio.Eliminar(id);
         }
 
-        // Ordenar por fecha de vencimiento
+        // 6. Ordenar por fecha de vencimiento
         public List<Prestamo> OrdenarPorFechaVencimiento()
         {
             return _repositorio.ObtenerTodos()
@@ -71,7 +73,7 @@ namespace BibliotecaConsola.Services
                 .ToList();
         }
 
-        // Registrar devolución
+        // 7. Registrar devolución
         public bool RegistrarDevolucion(int id)
         {
             Prestamo? prestamo = BuscarPorId(id);
@@ -82,10 +84,7 @@ namespace BibliotecaConsola.Services
                 return false;
             }
 
-            // Pendiente: implementar transacción en la fase 7.
-            throw new InvalidOperationException(
-                "Las devoluciones se habilitarán " +
-                "al implementar las transacciones.");
+            return _repositorio.RegistrarDevolucion(id);
         }
 
         // KPI 1: Total de préstamos
@@ -137,7 +136,7 @@ namespace BibliotecaConsola.Services
         {
             if (!prestamo.Libro.Disponible)
             {
-                throw new InvalidOperationException(
+                throw new LibroNoDisponibleException(
                     "El libro no está disponible.");
             }
 
@@ -147,11 +146,25 @@ namespace BibliotecaConsola.Services
                     "El usuario está inactivo.");
             }
 
+            if (prestamo.Libro.Id <= 0 ||
+                prestamo.Usuario.Id <= 0)
+            {
+                throw new ArgumentException(
+                    "El libro o el usuario no son válidos.");
+            }
+
             if (prestamo.FechaVencimiento <=
                 prestamo.FechaPrestamo)
             {
                 throw new ArgumentException(
                     "La fecha de vencimiento no es válida.");
+            }
+
+            if (prestamo.FechaDevolucion.HasValue ||
+                prestamo.Estado == EstadoPrestamo.Devuelto)
+            {
+                throw new ArgumentException(
+                    "No se puede registrar un préstamo ya devuelto.");
             }
         }
     }

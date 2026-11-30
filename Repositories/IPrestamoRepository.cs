@@ -15,6 +15,8 @@ namespace BibliotecaConsola.Repositories
 
         bool Eliminar(long id);
 
+        bool RegistrarDevolucion(long id);
+
         int TotalPrestamos();
 
         int PrestamosActivos();
